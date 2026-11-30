@@ -279,7 +279,10 @@ button.small { padding: 8px 11px; font-size: 13px; }
   </div>
 </div>
 
-<script>
+
+<script type="module">
+import { addTask, deleteTask, toggleTask, editTask } from './taskManager.js';
+
 const STORAGE_KEY = "taskly_tasks_v1";
 let tasks = loadTasks();
 let currentFilter = "all";
@@ -354,13 +357,7 @@ $("taskForm").addEventListener("submit", event => {
   const name = $("taskInput").value.trim();
   if (!name) return;
 
-  tasks.unshift({
-    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
-    name,
-    priority: $("priorityInput").value,
-    completed: false,
-    createdAt: new Date().toISOString()
-  });
+  tasks = addTask(tasks, name, $("priorityInput").value);
 
   saveTasks();
   $("taskInput").value = "";
@@ -378,16 +375,16 @@ $("taskList").addEventListener("click", event => {
   if (!task) return;
 
   if (control.dataset.action === "toggle") {
-    task.completed = control.checked;
-    saveTasks();
-    render();
-  }
+  tasks = toggleTask(tasks, id, control.checked);
+  saveTasks();
+  render();
+}
 
   if (control.dataset.action === "delete" && confirm("Delete this task?")) {
-    tasks = tasks.filter(item => item.id !== id);
-    saveTasks();
-    render();
-  }
+  tasks = deleteTask(tasks, id);
+  saveTasks();
+  render();
+}
 
   if (control.dataset.action === "edit") {
     editingId = id;
@@ -403,12 +400,17 @@ $("editForm").addEventListener("submit", event => {
   const task = tasks.find(item => item.id === editingId);
   const name = $("editName").value.trim();
   if (task && name) {
-    task.name = name;
-    task.priority = $("editPriority").value;
-    saveTasks();
-    closeEdit();
-    render();
-  }
+  tasks = editTask(
+    tasks,
+    editingId,
+    name,
+    $("editPriority").value
+  );
+
+  saveTasks();
+  closeEdit();
+  render();
+}
 });
 
 function closeEdit() {
